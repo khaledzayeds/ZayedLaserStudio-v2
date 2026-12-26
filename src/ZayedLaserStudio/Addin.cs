@@ -181,7 +181,7 @@ namespace ZayedLaserStudio
         }
 
         private static string LogPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
             "ZayedLaserStudio",
             "addin.log");
 
@@ -195,7 +195,7 @@ namespace ZayedLaserStudio
 
                 File.AppendAllText(
                     LogPath,
-                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + message + Environment.NewLine,
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + message + System.Environment.NewLine,
                     new System.Text.UTF8Encoding(false));
             }
             catch

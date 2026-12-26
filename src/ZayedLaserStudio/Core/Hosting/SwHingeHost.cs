@@ -226,7 +226,7 @@ namespace ZayedLaserStudio.Core.Hosting
                     if (string.Equals(feature.Name, featureName, StringComparison.OrdinalIgnoreCase))
                     {
                         bool suppressed = false;
-                        try { suppressed = feature.IsSuppressed2(0, null); }
+                        try { suppressed = System.Convert.ToBoolean(feature.IsSuppressed2(0, null)); }
                         catch { try { suppressed = feature.IsSuppressed(); } catch { } }
                         return !suppressed;
                     }

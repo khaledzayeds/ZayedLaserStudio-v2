@@ -62,7 +62,7 @@ namespace ZayedLaserStudio.Core
                     // SolidWorks can return the arc either way round; the direction flag tells us
                     // which of the two sweeps is the real one.
                     bool clockwise = false;
-                    try { clockwise = arc.GetRotationDirection() == 1; } catch { }
+                    try { clockwise = arc.GetRotationDir() == 1; } catch { }
 
                     double sweep = endAngle - startAngle;
                     if (clockwise)
