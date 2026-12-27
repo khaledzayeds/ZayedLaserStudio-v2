@@ -37,6 +37,7 @@ namespace ZayedLaserStudio.Features
                 return;
             }
 
+            if (!(stats.WidthMm > 1 && stats.HeightMm > 1)) { Warn("راجع أبعاد الاسكتش المحدد."); return; }
             double kerfMm = EquationsHelper.GetGlobalVariable(doc, "Kerf") ?? settings.DefaultKerfMm;
             double rMinMm = EquationsHelper.GetGlobalVariable(doc, "R_Min") ?? settings.DefaultMinBendRadiusMm;
 
@@ -48,8 +49,7 @@ namespace ZayedLaserStudio.Features
                 if (doc.SketchManager?.ActiveSketch != null)
                     doc.SketchManager.InsertSketch(true);
 
-                double width = stats.WidthMm > 1.0 ? stats.WidthMm : 100.0;
-                double height = stats.HeightMm > 1.0 ? stats.HeightMm : 60.0;
+                double width = stats.WidthMm, height = stats.HeightMm;
                 double radius = dlg.CalculatedRadiusMm > 0.5 ? dlg.CalculatedRadiusMm : settings.DefaultBendRadiusMm;
 
                 HingeFieldSpec spec = HingePatternCatalog.BuildSpec(

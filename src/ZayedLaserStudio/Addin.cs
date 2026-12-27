@@ -22,6 +22,8 @@ namespace ZayedLaserStudio
         public const string AddinTitle = "Zayed Laser Studio";
         public const string AddinDescription = "Laser-cut living-hinge, DXF export, and Zayed Designs bundle tools for SolidWorks 2024.";
 
+        private ProfilePage _profile;
+        private const int CmdProfile = 9;
         private const int MainCmdGroupId = 1001;
         private const int CmdInitPart = 1;
         private const int CmdLivingHinge = 2;
@@ -60,10 +62,7 @@ namespace ZayedLaserStudio
                 _cmdMgr = _swApp.GetCommandManager(_addinCookie);
 
                 BuildCommandManager();
-                BuildTaskPane();
-                AttachEvents();
 
-                UpdateTaskPaneStatus();
                 return true;
             }
             catch (Exception ex)
@@ -80,6 +79,7 @@ namespace ZayedLaserStudio
         {
             try
             {
+                _profile?.Cancel();
                 DetachEvents();
 
                 if (_taskpaneView != null)
@@ -126,6 +126,7 @@ namespace ZayedLaserStudio
         {
             try
             {
+                _profile?.Cancel();
                 DetachEvents();
             }
             catch { }
@@ -217,8 +218,7 @@ namespace ZayedLaserStudio
             bool getDataResult = _cmdMgr.GetGroupDataFromRegistry(MainCmdGroupId, out registryIDs);
             int[] knownIDs = new[]
             {
-                CmdInitPart, CmdLivingHinge, CmdLibrary, CmdThickness,
-                CmdExportDxf, CmdShowcase, CmdBuildBundle, CmdSettings
+                CmdInitPart, CmdProfile, CmdSettings
             };
 
             if (getDataResult && registryIDs != null)
@@ -250,13 +250,8 @@ namespace ZayedLaserStudio
 
             int menuOpt = (int)(swCommandItemType_e.swMenuItem | swCommandItemType_e.swToolbarItem);
 
-            int idxInit = cmdGroup.AddCommandItem2("Init Part", -1, "Initialize laser global variables & Flat/Bent configs", "Init Laser Part", 0, nameof(OnInitPart), nameof(EnableAlways), CmdInitPart, menuOpt);
-            int idxHinge = cmdGroup.AddCommandItem2("Living Hinge", -1, "Convert open sketch lines to Thin Cut + Flat/Bent", "Living Hinge Tool", 1, nameof(OnLivingHinge), nameof(EnableAlways), CmdLivingHinge, menuOpt);
-            int idxLib = cmdGroup.AddCommandItem2("Library", -1, "Insert hinge, joinery, or 100x100mm Fit-Test blocks", "Design Library", 2, nameof(OnLibrary), nameof(EnableAlways), CmdLibrary, menuOpt);
-            int idxThick = cmdGroup.AddCommandItem2("Thickness", -1, "Generate 3mm / 4mm / 6mm variants & check interference", "Thickness Variants", 3, nameof(OnThicknessVariants), nameof(EnableAlways), CmdThickness, menuOpt);
-            int idxDxf = cmdGroup.AddCommandItem2("Export DXF", -1, "Export Flat parts with CUT/SCORE/ENGRAVE/GUIDE layers", "Export Laser DXF", 4, nameof(OnExportDxf), nameof(EnableAlways), CmdExportDxf, menuOpt);
-            int idxShow = cmdGroup.AddCommandItem2("Showcase", -1, "Export renders, Exploded View & .glb 3D preview", "Export Showcase", 5, nameof(OnShowcase), nameof(EnableAlways), CmdShowcase, menuOpt);
-            int idxBundle = cmdGroup.AddCommandItem2("Site Bundle", -1, "Package ZD-XXX-name.zip ready for zayed-design.web.app", "Build Site Bundle", 6, nameof(OnBuildBundle), nameof(EnableAlways), CmdBuildBundle, menuOpt);
+            int idxInit = cmdGroup.AddCommandItem2("Init Part", -1, "Initialize laser global variables & Flat/Bent configs", "Init Laser Part", 0, nameof(OnInitPart), nameof(EnablePart), CmdInitPart, menuOpt);
+            int idxProfile = cmdGroup.AddCommandItem2("From Profile", -1, "Select a tangent line-arc-line sketch to preview and export the flat strip", "From Profile", 1, nameof(OnProfile), nameof(EnableProfile), CmdProfile, menuOpt);
             int idxSet = cmdGroup.AddCommandItem2("Settings", -1, "Configure thickness profiles, kerf & workspace paths", "Settings", 7, nameof(OnSettings), nameof(EnableAlways), CmdSettings, menuOpt);
 
             cmdGroup.HasToolbar = true;
@@ -273,19 +268,13 @@ namespace ZayedLaserStudio
             int textType = (int)swCommandTabButtonTextDisplay_e.swCommandTabButton_TextBelow;
             int[] allCmdIds =
             {
+                cmdGroup.get_CommandID(idxProfile),
                 cmdGroup.get_CommandID(idxInit),
-                cmdGroup.get_CommandID(idxHinge),
-                cmdGroup.get_CommandID(idxLib),
-                cmdGroup.get_CommandID(idxThick),
-                cmdGroup.get_CommandID(idxDxf),
-                cmdGroup.get_CommandID(idxShow),
-                cmdGroup.get_CommandID(idxBundle),
                 cmdGroup.get_CommandID(idxSet)
             };
             int[] allTextTypes =
             {
-                textType, textType, textType, textType,
-                textType, textType, textType, textType
+                textType, textType, textType
             };
 
             foreach (int docType in docTypes)
@@ -296,6 +285,7 @@ namespace ZayedLaserStudio
                     _cmdMgr.RemoveCommandTab(cmdTab);
                     cmdTab = null;
                 }
+                if (docType != (int)swDocumentTypes_e.swDocPART) continue;
                 if (cmdTab == null)
                 {
                     cmdTab = _cmdMgr.AddCommandTab(docType, "Zayed Laser");
@@ -468,6 +458,20 @@ namespace ZayedLaserStudio
         #endregion
 
         #region Command Callbacks
+
+        public int EnablePart()
+        {
+            try { return (_swApp.ActiveDoc as IModelDoc2)?.GetType() == (int)swDocumentTypes_e.swDocPART ? 1 : 0; }
+            catch { return 0; }
+        }
+        public int EnableProfile() => _profile == null ? EnablePart() : 0;
+        public void OnProfile() => SafeRun("From Profile", () =>
+        {
+            if (EnableProfile() == 0) return;
+            _profile = new ProfilePage(() => _profile = null);
+            try { _profile.Show(_swApp, _settings); }
+            catch { _profile.Dispose(); _profile = null; throw; }
+        });
 
         public int EnableAlways() => 1;
 
